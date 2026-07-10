@@ -1367,13 +1367,17 @@ export default function Home() {
 
             <div className="bg-black/30 rounded-xl p-3.5 mb-4 text-xs font-mono text-gray-300 border border-white/5">
               <p className="mb-1 text-court-accent font-semibold">LEVANTADOR</p>
-              <p>01: Mikael</p>
-              <p>02: André</p>
+              <p>01: Levantador 1</p>
+              <p>02: Levantador 2</p>
               <p className="mt-2 text-court-accent font-semibold">LÍBERO</p>
-              <p>03: Brena</p>
+              <p>03: Libero 1</p>
               <p className="mt-2 text-court-accent font-semibold">ATACANTE</p>
-              <p>04: Luan</p>
-              <p>05: Mth</p>
+              <p>04: Atacante 1</p>
+              <p>05: Atacante 2</p>
+              <p className="mt-2 text-court-accent font-semibold">CENTRAL</p>
+              <p>06: Central 1</p>
+              <p className="mt-2 text-court-accent font-semibold">OPOSTO</p>
+              <p>07: Oposto 1</p>
             </div>
 
             <textarea

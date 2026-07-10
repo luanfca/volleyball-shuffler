@@ -61,21 +61,21 @@ Use o botão **Colar Lista de Jogadores** com um texto no formato:
 
 ```text
 LEVANTADOR
-01: Mikael
-02: André
+01: Levantador 1
+02: Levantador 2
 
 LÍBERO
-03: Brena
+03: Libero 1
 
 ATACANTE
-04: Luan
-05: Mth
+04: Atacante 1
+05: Atacante 2
 
 CENTRAL
-06: Cadu
+06: Central 1
 
 OPOSTO
-07: Temoteo
+07: Oposto 1
 ```
 
 O app identifica as posições automaticamente.
@@ -111,15 +111,15 @@ Exemplo de texto no WhatsApp:
 ```text
 *VOLLEYSHUFFLE*
 --------------------
-Quarteto de Areia | 3 times
+Quarteto de Areia | 2 times
 --------------------
 
 *TIME ALPHA*
 4 jogadores | 2 bloqueadores
-- André (Levantador)
-- James (Atacante) [A, Bloqueia]
-- Carlinhos (Atacante) [Bloqueia]
-- Kay (Líbero)
+- Levantador 1 (Levantador)
+- Atacante 1 (Atacante) [A, Bloqueia]
+- Atacante 2 (Atacante) [Bloqueia]
+- Libero 1 (Líbero)
 ...
 ```
 
