@@ -669,6 +669,10 @@ export default function Home() {
     setPlayers((prev) => prev.filter((p) => p.id !== id))
   }, [])
 
+  const clearAllPlayers = useCallback(() => {
+    setPlayers([])
+  }, [])
+
   const handlePasteList = useCallback(() => {
     setParseError('')
     const parsed = parsePlayerList(pasteText)
@@ -952,13 +956,23 @@ export default function Home() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowPasteModal(true)}
-          className="w-full glass-card rounded-2xl p-4 sm:p-5 mb-2 flex items-center justify-center gap-3 hover:bg-court-light/30 transition-all border border-dashed border-court-accent/25 hover:border-court-accent/50 touch-target"
-        >
-          <span className="text-xl">📋</span>
-          <span className="font-semibold text-court-accent text-sm sm:text-base">Colar Lista de Jogadores</span>
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2">
+          <button
+            onClick={() => setShowPasteModal(true)}
+            className="w-full glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-center gap-3 hover:bg-court-light/30 transition-all border border-dashed border-court-accent/25 hover:border-court-accent/50 touch-target"
+          >
+            <span className="text-xl">📋</span>
+            <span className="font-semibold text-court-accent text-sm sm:text-base">Colar lista</span>
+          </button>
+          <button
+            onClick={clearAllPlayers}
+            disabled={players.length === 0}
+            className="w-full glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-center gap-3 hover:bg-red-500/10 transition-all border border-dashed border-red-400/25 hover:border-red-400/50 touch-target disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+          >
+            <span className="text-xl">🗑️</span>
+            <span className="font-semibold text-red-400 text-sm sm:text-base">Limpar lista</span>
+          </button>
+        </div>
         <p className="text-xs text-gray-500 mb-5 sm:mb-6 text-center px-2">
           Cole a lista completa e o app identifica as posições automaticamente
         </p>
@@ -1362,22 +1376,42 @@ export default function Home() {
             </div>
 
             <p className="text-sm text-gray-400 mb-4 leading-relaxed">
-              Cole a lista no formato abaixo. O app identifica as posições automaticamente:
+              Cole a lista no formato abaixo
+              {gameMode === 'quarteto' ? ' (quarteto)' : gameMode === 'sexteiro' ? ' (sexteto)' : ''}
+              . O app identifica as posições automaticamente:
             </p>
 
             <div className="bg-black/30 rounded-xl p-3.5 mb-4 text-xs font-mono text-gray-300 border border-white/5">
-              <p className="mb-1 text-court-accent font-semibold">LEVANTADOR</p>
-              <p>01: Levantador 1</p>
-              <p>02: Levantador 2</p>
-              <p className="mt-2 text-court-accent font-semibold">LÍBERO</p>
-              <p>03: Libero 1</p>
-              <p className="mt-2 text-court-accent font-semibold">ATACANTE</p>
-              <p>04: Atacante 1</p>
-              <p>05: Atacante 2</p>
-              <p className="mt-2 text-court-accent font-semibold">CENTRAL</p>
-              <p>06: Central 1</p>
-              <p className="mt-2 text-court-accent font-semibold">OPOSTO</p>
-              <p>07: Oposto 1</p>
+              {gameMode === 'sexteiro' ? (
+                <>
+                  <p className="mb-1 text-court-accent font-semibold">LEVANTADOR</p>
+                  <p>01: Levantador 1</p>
+                  <p>02: Levantador 2</p>
+                  <p className="mt-2 text-court-accent font-semibold">LÍBERO</p>
+                  <p>03: Libero 1</p>
+                  <p className="mt-2 text-court-accent font-semibold">ATACANTE</p>
+                  <p>04: Atacante 1</p>
+                  <p>05: Atacante 2</p>
+                  <p className="mt-2 text-court-accent font-semibold">CENTRAL</p>
+                  <p>06: Central 1</p>
+                  <p className="mt-2 text-court-accent font-semibold">OPOSTO</p>
+                  <p>07: Oposto 1</p>
+                </>
+              ) : (
+                <>
+                  <p className="mb-1 text-court-accent font-semibold">LEVANTADOR</p>
+                  <p>01: Levantador 1</p>
+                  <p>02: Levantador 2</p>
+                  <p className="mt-2 text-court-accent font-semibold">LÍBERO</p>
+                  <p>03: Libero 1</p>
+                  <p>04: Libero 2</p>
+                  <p className="mt-2 text-court-accent font-semibold">ATACANTE</p>
+                  <p>05: Atacante 1</p>
+                  <p>06: Atacante 2</p>
+                  <p>07: Atacante 3</p>
+                  <p>08: Atacante 4</p>
+                </>
+              )}
             </div>
 
             <textarea

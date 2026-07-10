@@ -57,7 +57,9 @@ Duas formas:
 3. Toque em **+**
 
 **Colar lista**  
-Use o botão **Colar Lista de Jogadores** com um texto no formato:
+Use o botão **Colar lista**. O exemplo no app muda conforme o modo.
+
+**Quarteto** (sem central/oposto):
 
 ```text
 LEVANTADOR
@@ -71,8 +73,35 @@ LÍBERO
 ATACANTE
 05: Atacante 1
 06: Atacante 2
+07: Atacante 3
+08: Atacante 4
+```
+
+**Sexteto** (inclui central e oposto):
+
+```text
+LEVANTADOR
+01: Levantador 1
+02: Levantador 2
+
+LÍBERO
+03: Libero 1
+
+ATACANTE
+04: Atacante 1
+05: Atacante 2
+
+CENTRAL
+06: Central 1
+
+OPOSTO
+07: Oposto 1
+```
 
 O app identifica as posições automaticamente.
+
+**Limpar lista**  
+Use o botão **Limpar lista** para remover todos os jogadores de uma vez.
 
 #### Opções extras por jogador
 
