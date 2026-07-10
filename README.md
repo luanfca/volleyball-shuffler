@@ -66,17 +66,11 @@ LEVANTADOR
 
 LÍBERO
 03: Libero 1
+04: Libero 2
 
 ATACANTE
-04: Atacante 1
-05: Atacante 2
-
-CENTRAL
-06: Central 1
-
-OPOSTO
-07: Oposto 1
-```
+05: Atacante 1
+06: Atacante 2
 
 O app identifica as posições automaticamente.
 
