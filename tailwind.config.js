@@ -9,13 +9,13 @@ module.exports = {
     extend: {
       colors: {
         'court': {
-          'navy': '#070f1c',
-          'card': '#121f35',
-          'light': '#1c2f4a',
-          'accent': '#FF6B35',
-          'blue': '#3B82F6',
-          'sand': '#E8D5B7',
-          'success': '#10B981',
+          'navy': '#0b0d0d',
+          'card': '#171a1b',
+          'light': '#252a2c',
+          'accent': '#d2f34a',
+          'blue': '#a8c73b',
+          'sand': '#d2f34a',
+          'success': '#a7d948',
           'warning': '#F59E0B',
           'danger': '#EF4444',
         }
@@ -27,6 +27,7 @@ module.exports = {
       fontFamily: {
         'display': ['Outfit', 'sans-serif'],
         'body': ['Inter', 'sans-serif'],
+        'sport': ['Barlow Condensed', 'Outfit', 'sans-serif'],
       },
       animation: {
         'float': 'float 3s ease-in-out infinite',
@@ -42,8 +43,8 @@ module.exports = {
           '50%': { transform: 'translateY(-10px)' },
         },
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(255, 107, 53, 0.3)' },
-          '100%': { boxShadow: '0 0 40px rgba(255, 107, 53, 0.6)' },
+          '0%': { boxShadow: '0 0 18px rgba(210, 243, 74, 0.12)' },
+          '100%': { boxShadow: '0 0 28px rgba(210, 243, 74, 0.24)' },
         },
         slideUp: {
           '0%': { transform: 'translateY(20px)', opacity: '0' },

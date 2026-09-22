@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import Link from 'next/link'
 
 // Types
 type GameMode = 'quarteto' | 'sexteiro'
@@ -509,7 +510,20 @@ export default function Home() {
     window.addEventListener('appinstalled', onInstalled)
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {})
+      if (process.env.NODE_ENV === 'development') {
+        navigator.serviceWorker.getRegistrations().then((registrations) =>
+          Promise.all(registrations.map((registration) => registration.unregister()))
+        ).catch(() => {})
+        if ('caches' in window) {
+          caches.keys().then((keys) =>
+            Promise.all(keys.filter((key) => key.startsWith('volleyshuffle-')).map((key) => caches.delete(key)))
+          ).catch(() => {})
+        }
+      } else {
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+          .then((registration) => registration.update())
+          .catch(() => {})
+      }
     }
 
     // iOS / unsupported browsers: show soft install tip after a delay
@@ -772,7 +786,8 @@ export default function Home() {
   const renderModeSelection = () => (
     <div className="animate-fade-in">
       <div className="text-center mb-8 sm:mb-10">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold mb-2 tracking-tight">Qual o modo de jogo?</h2>
+        <p className="sport-kicker mb-2 text-[10px]">Passo 1 · Modalidade</p>
+        <h2 className="sport-title text-3xl sm:text-4xl mb-2">Qual o modo de jogo?</h2>
         <p className="text-gray-400 text-sm sm:text-base px-2">Escolha entre quarteto de areia ou sexteto de quadra</p>
       </div>
 
@@ -819,13 +834,35 @@ export default function Home() {
           </div>
         </button>
       </div>
+
+      <Link
+        href="/torneios"
+        className="court-panel court-edge group relative mt-5 max-w-2xl mx-auto flex items-center gap-4 sm:gap-5 overflow-hidden rounded-xl p-5 sm:p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-court-accent/40"
+      >
+        <div className="absolute -right-12 -top-16 h-40 w-40 rounded-full bg-court-accent/[0.06] blur-3xl transition-transform duration-500 group-hover:scale-125" />
+        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-court-accent/20 bg-court-accent/10 text-3xl">
+          🏆
+        </div>
+        <div className="relative flex-1 min-w-0">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-xl font-bold text-white">Organizar torneio</h3>
+            <span className="rounded-full bg-court-accent/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-court-accent">
+              Novo
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-gray-400">
+            Chaves, classificação, mata-mata, 3º lugar e final em um só lugar.
+          </p>
+        </div>
+        <span className="relative text-2xl text-court-accent transition-transform duration-300 group-hover:translate-x-1">→</span>
+      </Link>
     </div>
   )
 
   const renderTeamSelection = () => (
     <div className="animate-fade-in">
       <div className="text-center mb-8 sm:mb-10">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold mb-2 tracking-tight">Quantos times?</h2>
+        <h2 className="sport-title text-3xl sm:text-4xl mb-2">Quantos times?</h2>
         <p className="text-gray-400 text-sm sm:text-base">
           {gameMode === 'quarteto' ? 'Cada time terá 4 jogadores' : 'Cada time terá 6 jogadores'}
         </p>
@@ -840,7 +877,7 @@ export default function Home() {
               w-[4.5rem] h-[4.5rem] sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-3xl font-display font-bold
               transition-all duration-300 ${
                 numTeams === num
-                  ? 'bg-gradient-to-br from-court-accent to-orange-600 text-white scale-105 shadow-lg shadow-court-accent/30'
+                  ? 'bg-court-accent text-[#101212] scale-105 shadow-lg shadow-court-accent/20'
                   : 'glass-card hover:bg-court-light/40'
               }
             `}
@@ -865,7 +902,7 @@ export default function Home() {
         </button>
         <button
           onClick={() => setStep('players')}
-          className="px-7 sm:px-8 py-3 rounded-xl bg-gradient-to-r from-court-accent to-orange-500 font-semibold hover:opacity-95 transition-all btn-premium touch-target"
+          className="lime-button px-7 sm:px-8 py-3 rounded-lg font-black uppercase touch-target"
         >
           Próximo
         </button>
@@ -879,7 +916,7 @@ export default function Home() {
     return (
       <div className="animate-fade-in max-w-2xl mx-auto">
         <div className="text-center mb-6 sm:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold mb-2 tracking-tight">Adicione os jogadores</h2>
+          <h2 className="sport-title text-3xl sm:text-4xl mb-2">Adicione os jogadores</h2>
           <p className="text-gray-400 text-sm sm:text-base">
             <span className="text-white font-semibold tabular-nums">{players.length}</span>
             <span className="mx-1">de</span>
@@ -945,7 +982,7 @@ export default function Home() {
               <button
                 onClick={addPlayer}
                 disabled={!newPlayerName.trim()}
-                className="bg-gradient-to-r from-court-accent to-orange-500 px-5 sm:px-6 py-3.5 rounded-xl font-bold text-lg hover:opacity-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed btn-premium touch-target"
+                className="lime-button px-5 sm:px-6 py-3.5 rounded-lg font-black text-lg disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
                 +
               </button>
@@ -1048,7 +1085,7 @@ export default function Home() {
           <button
             onClick={() => setStep('shuffle')}
             disabled={players.length < minPlayers}
-            className="px-6 sm:px-8 py-3.5 rounded-xl bg-gradient-to-r from-court-success to-emerald-600 font-semibold hover:opacity-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed btn-primary touch-target"
+            className="lime-button px-6 sm:px-8 py-3.5 rounded-lg font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed touch-target"
           >
             Embaralhar ({players.length}/{minPlayers})
           </button>
@@ -1266,7 +1303,7 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={handleShuffle}
-            className="py-3.5 px-3 rounded-2xl bg-gradient-to-r from-court-accent to-orange-500 font-semibold hover:opacity-95 transition-all btn-premium touch-target text-sm sm:text-base"
+            className="lime-button py-3.5 px-3 rounded-lg font-black uppercase touch-target text-sm sm:text-base"
           >
             Reembaralhar
           </button>
@@ -1284,21 +1321,28 @@ export default function Home() {
   return (
     <main className="min-h-screen min-h-[100dvh] page-shell pb-28 sm:pb-12">
       {/* Header */}
-      <header className="text-center mb-6 sm:mb-8">
-        <div className="flex items-center justify-center gap-2.5 sm:gap-3 mb-2">
-          <VolleyballIcon className="w-9 h-9 sm:w-11 sm:h-11 drop-shadow-lg" />
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-bold tracking-tight">
-            <span className="gradient-text">Volley</span>
-            <span className="text-white">Shuffle</span>
-          </h1>
+      <header className="mb-7 sm:mb-9">
+        <nav className="court-panel mx-auto flex max-w-5xl items-center justify-between gap-3 rounded-xl px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <VolleyballIcon className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <span className="truncate font-display text-lg font-black sm:text-xl"><span className="text-white">Volley</span><span className="text-court-accent">Shuffle</span></span>
+          </div>
+          <div className="flex items-center gap-1 rounded-lg bg-black/25 p-1">
+            <span className="rounded-md bg-court-accent px-3 py-2 text-xs font-black text-[#101212] sm:px-4">Sorteios</span>
+            <Link href="/torneios" className="rounded-md px-3 py-2 text-xs font-bold text-gray-400 hover:bg-white/5 hover:text-white sm:px-4">Torneios</Link>
+          </div>
+        </nav>
+        <div className="mt-8 text-center">
+          <p className="sport-kicker mb-2 text-[10px]">Sorteio de times</p>
+          <h1 className="sport-title text-4xl leading-none text-white sm:text-6xl">Monte seus times</h1>
+          <p className="mt-3 px-4 text-sm text-gray-400 sm:text-base">Embaralhe os jogadores de forma justa e automática</p>
         </div>
-        <p className="text-gray-400 text-sm sm:text-base px-4">Embaralhe seus times de forma justa e automática</p>
 
         {/* Compact install chip (desktop / when prompt available) */}
         {!isInstalled && deferredPrompt && (
           <button
             onClick={handleInstall}
-            className="mt-4 inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full bg-white/5 border border-white/10 hover:border-court-accent/40 hover:bg-court-accent/10 transition-all text-gray-300"
+            className="mx-auto mt-4 flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full bg-white/5 border border-white/10 hover:border-court-accent/40 hover:bg-court-accent/10 transition-all text-gray-300"
           >
             <InstallIcon className="w-3.5 h-3.5 text-court-accent" />
             Instalar app
@@ -1329,8 +1373,8 @@ export default function Home() {
               <VolleyballIcon className="w-8 h-8 sm:w-9 sm:h-9" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-display font-bold text-white text-sm sm:text-base leading-tight">Instalar VolleyShuffle</p>
-              <p className="text-white/80 text-xs sm:text-sm mt-0.5 leading-snug">
+              <p className="font-display font-bold text-[#101212] text-sm sm:text-base leading-tight">Instalar VolleyShuffle</p>
+              <p className="text-black/70 text-xs sm:text-sm mt-0.5 leading-snug">
                 {deferredPrompt
                   ? 'Use como app no celular ou PC — offline e tela cheia'
                   : 'No iPhone: Compartilhar → Adicionar à Tela de Início'}
@@ -1340,14 +1384,14 @@ export default function Home() {
               {deferredPrompt && (
                 <button
                   onClick={handleInstall}
-                  className="px-3.5 py-2 rounded-xl bg-white text-orange-600 font-bold text-xs sm:text-sm hover:bg-white/95 transition-all shadow-md"
+                  className="px-3.5 py-2 rounded-lg bg-[#101212] text-court-accent font-bold text-xs sm:text-sm hover:bg-black transition-all shadow-md"
                 >
                   Instalar
                 </button>
               )}
               <button
                 onClick={dismissInstall}
-                className="px-3 py-2 rounded-xl text-white/80 hover:text-white text-xs font-medium hover:bg-white/10 transition-all"
+                className="px-3 py-2 rounded-lg text-black/65 hover:text-black text-xs font-medium hover:bg-black/5 transition-all"
                 aria-label="Fechar"
               >
                 Agora não
@@ -1439,7 +1483,7 @@ export default function Home() {
               <button
                 onClick={handlePasteList}
                 disabled={!pasteText.trim()}
-                className="flex-1 px-4 py-3.5 rounded-xl bg-gradient-to-r from-court-accent to-orange-500 font-semibold hover:opacity-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed btn-premium touch-target"
+                className="lime-button flex-1 px-4 py-3.5 rounded-lg font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
                 Importar Jogadores
               </button>

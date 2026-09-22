@@ -1,4 +1,4 @@
-const CACHE_NAME = 'volleyshuffle-v2'
+const CACHE_NAME = 'volleyshuffle-v3'
 const PRECACHE = [
   '/',
   '/manifest.json',
@@ -28,8 +28,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin) return
 
-  // Network-first for navigations / HTML, cache-first for static assets
-  if (event.request.mode === 'navigate') {
+  // Network-first for pages and app bundles so releases never reuse stale UI code.
+  const isAppBundle = url.pathname.startsWith('/_next/')
+  if (event.request.mode === 'navigate' || isAppBundle) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
