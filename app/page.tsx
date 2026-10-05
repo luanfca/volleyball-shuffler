@@ -1,20 +1,12 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import Link from 'next/link'
+import { parsePlayerList, type Player, type Position } from './player-list'
 
 // Types
 type GameMode = 'quarteto' | 'sexteiro'
-type Position = 'libero' | 'atacante' | 'atacante-a' | 'levantador' | 'central' | 'oposto'
 type Step = 'mode' | 'teams' | 'players' | 'shuffle' | 'result'
-
-interface Player {
-  id: string
-  name: string
-  position: Position
-  isAtacanteA: boolean
-  blocks: boolean
-}
 
 interface TeamColor {
   bg: string
@@ -300,47 +292,6 @@ function renderShareImage(
   return canvas
 }
 
-function parsePlayerList(text: string): Player[] {
-  const players: Player[] = []
-  const lines = text.split('\n')
-  let currentPosition: Position | null = null
-
-  const positionMap: Record<string, Position> = {
-    LEVANTADOR: 'levantador',
-    LEVANTADORA: 'levantador',
-    LÍBERO: 'libero',
-    LIBERO: 'libero',
-    ATACANTE: 'atacante',
-    ATACANTES: 'atacante',
-    CENTRAL: 'central',
-    CENTRAIS: 'central',
-    OPOSTO: 'oposto',
-    OPOSTA: 'oposto',
-  }
-
-  for (const line of lines) {
-    const trimmed = line.trim().toUpperCase()
-    if (positionMap[trimmed]) {
-      currentPosition = positionMap[trimmed]
-      continue
-    }
-    const match = line.trim().match(/^\d+[:\.\)]\s*(.+)/i)
-    if (match && currentPosition) {
-      const name = match[1].trim()
-      if (name) {
-        players.push({
-          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-          name,
-          position: currentPosition,
-          isAtacanteA: false,
-          blocks: false,
-        })
-      }
-    }
-  }
-  return players
-}
-
 function VolleyballIcon({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -479,7 +430,9 @@ export default function Home() {
   const [animationPhase, setAnimationPhase] = useState(0)
   const [showPasteModal, setShowPasteModal] = useState(false)
   const [pasteText, setPasteText] = useState('')
+  const [pasteHeaderChoices, setPasteHeaderChoices] = useState<Record<string, Position>>({})
   const [parseError, setParseError] = useState('')
+  const pastePreview = useMemo(() => parsePlayerList(pasteText, gameMode ?? 'quarteto', pasteHeaderChoices), [pasteText, gameMode, pasteHeaderChoices])
   const [shareStatus, setShareStatus] = useState<'idle' | 'capturing' | 'done' | 'error'>('idle')
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -690,15 +643,20 @@ export default function Home() {
 
   const handlePasteList = useCallback(() => {
     setParseError('')
-    const parsed = parsePlayerList(pasteText)
+    if (pastePreview.ambiguousHeaders.length) {
+      setParseError('Escolha a posição das seções combinadas antes de importar.')
+      return
+    }
+    const parsed = pastePreview.players
     if (parsed.length === 0) {
       setParseError('Não foi possível encontrar jogadores. Verifique o formato da lista.')
       return
     }
     setPlayers((prev) => [...prev, ...parsed])
     setPasteText('')
+    setPasteHeaderChoices({})
     setShowPasteModal(false)
-  }, [pasteText])
+  }, [pastePreview])
 
   const toggleAtacanteA = useCallback((id: string) => {
     setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, isAtacanteA: !p.isAtacanteA } : p)))
@@ -1449,9 +1407,9 @@ export default function Home() {
             </div>
 
             <p className="text-sm text-gray-400 mb-4 leading-relaxed">
-              Cole a lista no formato abaixo
+              Cole sua lista do WhatsApp
               {gameMode === 'quarteto' ? ' (quarteto)' : gameMode === 'sexteiro' ? ' (sexteto)' : ''}
-              . O app identifica as posições automaticamente:
+              . O app reconhece plurais, acentos e títulos como LÍBERO/CENTRAL. Local, horário e suplentes ficam fora do sorteio:
             </p>
 
             <div className="bg-black/30 rounded-xl p-3.5 mb-4 text-xs font-mono text-gray-300 border border-white/5">
@@ -1491,11 +1449,20 @@ export default function Home() {
               value={pasteText}
               onChange={(e) => {
                 setPasteText(e.target.value)
+                setPasteHeaderChoices({})
                 setParseError('')
               }}
               placeholder="Cole sua lista aqui..."
               className="w-full h-44 sm:h-48 bg-court-light/40 border border-white/5 rounded-xl px-4 py-3 text-white placeholder-gray-500 input-glow outline-none resize-none text-sm"
             />
+
+            {pasteText.trim() && <div className="mt-3 space-y-3 rounded-xl border border-court-accent/15 bg-court-accent/[0.035] p-3.5">
+              <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-gray-200">Prévia da importação</p><span className="text-xs font-black text-court-accent">{pastePreview.players.length} jogadores</span></div>
+              <div className="flex flex-wrap gap-1.5">{(['levantador', 'libero', 'atacante', 'atacante-a', 'central', 'oposto'] as Position[]).map((position) => { const count = pastePreview.players.filter((player) => player.position === position).length; return count > 0 ? <span key={position} className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-bold text-gray-400">{count} · {POSITION_CONFIG[position].label}</span> : null })}</div>
+              {pastePreview.notes.map((note) => <p key={note} className="text-[11px] leading-relaxed text-gray-400">{note}</p>)}
+              {pastePreview.combinedHeaders.map((header) => <label key={header.key} className="block"><span className="mb-1.5 block text-xs font-bold text-amber-200">Qual posição usar em “{header.label}”?</span><select value={pasteHeaderChoices[header.key] ?? ''} onChange={(event) => { setPasteHeaderChoices((current) => ({ ...current, [header.key]: event.target.value as Position })); setParseError('') }} className="w-full rounded-lg border border-amber-300/20 bg-court-card px-3 py-2 text-sm text-white"><option value="" disabled>Selecione a posição desta seção</option>{header.positions.map((position) => <option key={position} value={position}>{POSITION_CONFIG[position].label}</option>)}</select></label>)}
+              {pastePreview.skippedSections.length > 0 && <p className="text-[11px] leading-relaxed text-amber-200">Seções não importadas: {pastePreview.skippedSections.join(', ')}. Confira os títulos e as posições do modo escolhido.</p>}
+            </div>}
 
             {parseError && <p className="text-red-400 text-sm mt-2">{parseError}</p>}
 
@@ -1511,7 +1478,7 @@ export default function Home() {
               </button>
               <button
                 onClick={handlePasteList}
-                disabled={!pasteText.trim()}
+                disabled={!pastePreview.players.length || pastePreview.ambiguousHeaders.length > 0}
                 className="lime-button flex-1 px-4 py-3.5 rounded-lg font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
                 Importar Jogadores
