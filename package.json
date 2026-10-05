@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:player-list": "node scripts/test-player-list.cjs"
+    "test:player-list": "node scripts/test-player-list.cjs",
+    "test:tournament-ranking": "node scripts/test-tournament-ranking.cjs"
   },
   "dependencies": {
     "framer-motion": "^11.0.0",

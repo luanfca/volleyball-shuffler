@@ -306,8 +306,27 @@ export function calculateStandings(
   })
 }
 
-export function rankOverall(rows: Standing[]): Standing[] {
+export function hasUnequalGroupSizes(standings: Record<string, Standing[]>, groups: string[]): boolean {
+  return new Set(groups.map((group) => standings[group]?.length ?? 0)).size > 1
+}
+
+export function rankOverall(rows: Standing[], normalizeByMatches = false): Standing[] {
   return [...rows].sort((left, right) => {
+    if (normalizeByMatches) {
+      // Compare exact ratios, not rounded percentages. A team without games has no campaign yet.
+      if (!left.played || !right.played) {
+        if (left.played !== right.played) return left.played ? -1 : 1
+        return left.team.name.localeCompare(right.team.name, 'pt-BR')
+      }
+      const compareAverage = (field: 'wins' | 'setDiff' | 'pointDiff' | 'pointsAgainst' | 'pointsFor') =>
+        right[field] * left.played - left[field] * right.played
+      return compareAverage('wins')
+        || compareAverage('setDiff')
+        || compareAverage('pointDiff')
+        || -compareAverage('pointsAgainst')
+        || compareAverage('pointsFor')
+        || left.team.name.localeCompare(right.team.name, 'pt-BR')
+    }
     if (right.wins !== left.wins) return right.wins - left.wins
     if (right.setDiff !== left.setDiff) return right.setDiff - left.setDiff
     if (right.pointDiff !== left.pointDiff) return right.pointDiff - left.pointDiff
@@ -315,6 +334,23 @@ export function rankOverall(rows: Standing[]): Standing[] {
     if (right.pointsFor !== left.pointsFor) return right.pointsFor - left.pointsFor
     return left.team.name.localeCompare(right.team.name, 'pt-BR')
   })
+}
+
+/** Use the same qualifying teams in the ranking display and in the actual bracket. */
+export function rankQualifiedTeams(
+  standings: Record<string, Standing[]>, groups: string[], qualificationMode: QualificationMode,
+  qualifiersPerGroup: number, qualifierCount: number
+): Standing[] {
+  const normalizeByMatches = hasUnequalGroupSizes(standings, groups)
+  const allRows = groups.flatMap((group) => standings[group] ?? [])
+  if (qualificationMode !== 'top-two') return rankOverall(allRows, normalizeByMatches).slice(0, qualifierCount)
+  const guaranteed = groups.flatMap((group) => (standings[group] ?? []).slice(0, qualifiersPerGroup))
+  const guaranteedIds = new Set(guaranteed.map((row) => row.team.id))
+  const remaining = groups.length === 3 && qualifiersPerGroup === 2 && qualifierCount === 8
+    ? groups.flatMap((group) => standings[group]?.[2] ? [standings[group][2]] : [])
+    : allRows.filter((row) => !guaranteedIds.has(row.team.id))
+  const additional = rankOverall(remaining, normalizeByMatches).slice(0, Math.max(0, qualifierCount - guaranteed.length))
+  return rankOverall([...guaranteed, ...additional], normalizeByMatches)
 }
 
 function knockoutLabel(phase: Phase, slot: number): string {
@@ -364,17 +400,9 @@ export function createKnockout(
   qualifiersPerGroup: number,
   qualifierCount: number
 ): { matches: TournamentMatch[]; seeded: Standing[] } {
-  const allRows = groups.flatMap((group) => standings[group] ?? [])
-  const guaranteed = qualificationMode === 'top-two'
-    ? groups.flatMap((group) => (standings[group] ?? []).slice(0, qualifiersPerGroup))
-    : []
-  const guaranteedIds = new Set(guaranteed.map((row) => row.team.id))
-  const additional = rankOverall(allRows.filter((row) => !guaranteedIds.has(row.team.id)))
-    .slice(0, Math.max(0, qualifierCount - guaranteed.length))
-  const qualified = qualificationMode === 'top-two'
-    ? [...guaranteed, ...additional]
-    : rankOverall(allRows).slice(0, qualifierCount)
-  const seeded = rankOverall(qualified)
+  // Choose once from all groups, retaining this policy for every qualification subset.
+  const normalizeByMatches = hasUnequalGroupSizes(standings, groups)
+  const seeded = rankQualifiedTeams(standings, groups, qualificationMode, qualifiersPerGroup, qualifierCount)
 
   const crossedAvailable = bracketMode === 'crossed' && qualificationMode === 'top-two' && (groups.length === 3 || groups.length === 4) && qualifiersPerGroup === 2 && qualifierCount === 8
   if (!crossedAvailable) {
@@ -389,7 +417,7 @@ export function createKnockout(
 
   if (groups.length === 3) {
     const selectedPattern = crossPattern === 'ABC_FORWARD' ? 'ABC_FORWARD' : 'ABC_REVERSE'
-    const bestThirds = rankOverall(groups.map((group) => standings[group][2]).filter(Boolean)).slice(0, 2)
+    const bestThirds = rankOverall(groups.map((group) => standings[group][2]).filter(Boolean), normalizeByMatches).slice(0, 2)
     const fixedRunnerGroup = selectedPattern === 'ABC_REVERSE' ? 'C' : 'B'
     const otherRunnerGroup = selectedPattern === 'ABC_REVERSE' ? 'B' : 'C'
     const winnerGroups = ['B', 'C']

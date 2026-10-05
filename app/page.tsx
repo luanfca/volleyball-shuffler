@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import Link from 'next/link'
-import { parsePlayerList, type Player, type Position } from './player-list'
+import { parsePlayerList, preparePlayerImport, type ImportMode, type Player, type Position } from './player-list'
 
 // Types
 type GameMode = 'quarteto' | 'sexteiro'
@@ -431,8 +431,10 @@ export default function Home() {
   const [showPasteModal, setShowPasteModal] = useState(false)
   const [pasteText, setPasteText] = useState('')
   const [pasteHeaderChoices, setPasteHeaderChoices] = useState<Record<string, Position>>({})
+  const [pasteImportMode, setPasteImportMode] = useState<ImportMode>('add')
   const [parseError, setParseError] = useState('')
   const pastePreview = useMemo(() => parsePlayerList(pasteText, gameMode ?? 'quarteto', pasteHeaderChoices), [pasteText, gameMode, pasteHeaderChoices])
+  const importPreview = useMemo(() => preparePlayerImport(players, pastePreview.players, pasteImportMode), [players, pastePreview, pasteImportMode])
   const [shareStatus, setShareStatus] = useState<'idle' | 'capturing' | 'done' | 'error'>('idle')
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -652,11 +654,16 @@ export default function Home() {
       setParseError('Não foi possível encontrar jogadores. Verifique o formato da lista.')
       return
     }
-    setPlayers((prev) => [...prev, ...parsed])
+    if (!importPreview.imported.length) {
+      setParseError('Todos os nomes desta lista já estão cadastrados. Nenhum jogador será adicionado.')
+      return
+    }
+    setPlayers((prev) => preparePlayerImport(prev, parsed, pasteImportMode).players)
     setPasteText('')
     setPasteHeaderChoices({})
+    setPasteImportMode('add')
     setShowPasteModal(false)
-  }, [pastePreview])
+  }, [pastePreview, importPreview, pasteImportMode])
 
   const toggleAtacanteA = useCallback((id: string) => {
     setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, isAtacanteA: !p.isAtacanteA } : p)))
@@ -1409,7 +1416,7 @@ export default function Home() {
             <p className="text-sm text-gray-400 mb-4 leading-relaxed">
               Cole sua lista do WhatsApp
               {gameMode === 'quarteto' ? ' (quarteto)' : gameMode === 'sexteiro' ? ' (sexteto)' : ''}
-              . O app reconhece plurais, acentos e títulos como LÍBERO/CENTRAL. Local, horário e suplentes ficam fora do sorteio:
+              . O app reconhece plurais, acentos e títulos como LÍBEROS (3) ou LÍBERO/CENTRAL. Local, horário e suplentes ficam fora do sorteio:
             </p>
 
             <div className="bg-black/30 rounded-xl p-3.5 mb-4 text-xs font-mono text-gray-300 border border-white/5">
@@ -1456,9 +1463,26 @@ export default function Home() {
               className="w-full h-44 sm:h-48 bg-court-light/40 border border-white/5 rounded-xl px-4 py-3 text-white placeholder-gray-500 input-glow outline-none resize-none text-sm"
             />
 
-            {pasteText.trim() && <div className="mt-3 space-y-3 rounded-xl border border-court-accent/15 bg-court-accent/[0.035] p-3.5">
-              <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-gray-200">Prévia da importação</p><span className="text-xs font-black text-court-accent">{pastePreview.players.length} jogadores</span></div>
-              <div className="flex flex-wrap gap-1.5">{(['levantador', 'libero', 'atacante', 'atacante-a', 'central', 'oposto'] as Position[]).map((position) => { const count = pastePreview.players.filter((player) => player.position === position).length; return count > 0 ? <span key={position} className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-bold text-gray-400">{count} · {POSITION_CONFIG[position].label}</span> : null })}</div>
+            {players.length > 0 && <fieldset className="mt-3">
+              <legend className="mb-2 text-xs font-semibold text-gray-300">Como importar a lista?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([['add', 'Adicionar', 'Mantém os cadastrados.'], ['replace', 'Substituir lista', 'Troca todos pela nova lista.']] as const).map(([value, label, description]) => <label key={value} className={`cursor-pointer rounded-xl border p-3 ${pasteImportMode === value ? 'border-court-accent/35 bg-court-accent/[0.07]' : 'border-white/10 bg-white/[0.025]'}`}>
+                  <span className="flex items-center gap-2"><input type="radio" name="player-import-mode" value={value} checked={pasteImportMode === value} onChange={() => { setPasteImportMode(value); setParseError('') }} className="accent-court-accent" /><strong className="text-xs">{label}</strong></span>
+                  <span className="mt-1.5 block text-[11px] text-gray-400">{description}</span>
+                </label>)}
+              </div>
+              {pasteImportMode === 'replace' && <p className="mt-2 text-[11px] text-amber-200">Os {players.length} jogadores atuais e suas marcações serão substituídos ao confirmar.</p>}
+            </fieldset>}
+
+            {pasteText.trim() && <div className="mt-3 space-y-3 rounded-xl border border-court-accent/15 bg-court-accent/[0.035] p-3.5" aria-live="polite">
+              <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-gray-200">Prévia da importação</p><span className="text-xs font-black text-court-accent">{importPreview.imported.length} {pasteImportMode === 'add' ? 'novos' : 'jogadores'}</span></div>
+              <p className="text-[11px] text-gray-400">{pastePreview.players.length} nomes encontrados · {importPreview.players.length} jogadores na lista após confirmar.</p>
+              <div className="flex flex-wrap gap-1.5">{(['levantador', 'libero', 'atacante', 'atacante-a', 'central', 'oposto'] as Position[]).map((position) => { const count = importPreview.imported.filter((player) => player.position === position).length; return count > 0 ? <span key={position} className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-bold text-gray-400">{count} · {POSITION_CONFIG[position].label}</span> : null })}</div>
+              {importPreview.duplicateCount > 0 && <div className="rounded-lg border border-amber-300/15 bg-amber-300/5 p-3 text-[11px] leading-relaxed text-amber-200">
+                <p className="font-bold">{importPreview.duplicateCount} ocorrência(s) repetida(s) não serão importadas.</p>
+                <p className="mt-1 break-words">{importPreview.duplicateNames.join(', ')}</p>
+                <p className="mt-1 text-gray-400">Maiúsculas, acentos e espaços extras não diferenciam nomes. Se forem pessoas diferentes, inclua o sobrenome ou um apelido. A primeira ocorrência é mantida.</p>
+              </div>}
               {pastePreview.notes.map((note) => <p key={note} className="text-[11px] leading-relaxed text-gray-400">{note}</p>)}
               {pastePreview.combinedHeaders.map((header) => <label key={header.key} className="block"><span className="mb-1.5 block text-xs font-bold text-amber-200">Qual posição usar em “{header.label}”?</span><select value={pasteHeaderChoices[header.key] ?? ''} onChange={(event) => { setPasteHeaderChoices((current) => ({ ...current, [header.key]: event.target.value as Position })); setParseError('') }} className="w-full rounded-lg border border-amber-300/20 bg-court-card px-3 py-2 text-sm text-white"><option value="" disabled>Selecione a posição desta seção</option>{header.positions.map((position) => <option key={position} value={position}>{POSITION_CONFIG[position].label}</option>)}</select></label>)}
               {pastePreview.skippedSections.length > 0 && <p className="text-[11px] leading-relaxed text-amber-200">Seções não importadas: {pastePreview.skippedSections.join(', ')}. Confira os títulos e as posições do modo escolhido.</p>}
@@ -1478,10 +1502,10 @@ export default function Home() {
               </button>
               <button
                 onClick={handlePasteList}
-                disabled={!pastePreview.players.length || pastePreview.ambiguousHeaders.length > 0}
+                disabled={!importPreview.imported.length || pastePreview.ambiguousHeaders.length > 0}
                 className="lime-button flex-1 px-4 py-3.5 rounded-lg font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
-                Importar Jogadores
+                {pasteImportMode === 'replace' ? 'Substituir lista' : 'Adicionar jogadores'}
               </button>
             </div>
           </div>

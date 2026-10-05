@@ -14,6 +14,30 @@ export interface AmbiguousHeader {
   positions: Position[]
 }
 
+export type ImportMode = 'add' | 'replace'
+
+/** Keep the first occurrence; adding never overwrites an existing player's settings. */
+export function preparePlayerImport(existing: Player[], incoming: Player[], mode: ImportMode) {
+  const normalizeName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+  const kept = mode === 'add' ? existing : []
+  const seen = new Set(kept.map((player) => normalizeName(player.name)))
+  const imported: Player[] = []
+  const duplicates = new Map<string, string>()
+  let duplicateCount = 0
+
+  for (const player of incoming) {
+    const key = normalizeName(player.name)
+    if (seen.has(key)) {
+      duplicateCount += 1
+      duplicates.set(key, player.name)
+    } else {
+      seen.add(key)
+      imported.push(player)
+    }
+  }
+  return { players: [...kept, ...imported], imported, duplicateCount, duplicateNames: Array.from(duplicates.values()) }
+}
+
 const POSITION_ALIASES: Record<string, Position> = {
   LEVANTADOR: 'levantador', LEVANTADORES: 'levantador', LEVANTADORA: 'levantador', LEVANTADORAS: 'levantador', LEV: 'levantador', LEVS: 'levantador',
   LIBERO: 'libero', LIBEROS: 'libero', LIBERA: 'libero', LIBERAS: 'libero', LIB: 'libero', LIBS: 'libero',
@@ -62,7 +86,9 @@ export function parsePlayerList(
     }
     if (/^\d{1,2}[/:]\d{1,2}(?:\s|$)/.test(line) || /^\d{1,2}:\d{2}(?:\s|$)/.test(line)) continue
 
-    const words = normalized.split(/\s+/)
+    // Counts decorate headings, not positions or numbered player names.
+    const headerKey = normalizeHeader(line.replace(/\s*(?:\(\s*\d+\s*(?:jogador(?:es)?|atletas?)?\s*\)|\[\s*\d+\s*\]|[:：–—-]\s*\d+\s*(?:jogador(?:es)?|atletas?)?)\s*[:：]?\s*$/i, ''))
+    const words = headerKey.split(/\s+/)
     const positions = Array.from(new Set(words.map((word) => POSITION_ALIASES[word]).filter(Boolean)))
       .map((position) => position === 'atacante' && words.includes('A') ? 'atacante-a' as const : position)
     const isPositionHeader = positions.length > 0 && words.every((word) => POSITION_ALIASES[word] || HEADER_WORDS.has(word))
@@ -73,10 +99,10 @@ export function parsePlayerList(
         currentPosition = compatiblePositions[0]
         if (positions.length > 1) notes.add(`“${line}” será importado como ${currentPosition === 'libero' ? 'líbero' : currentPosition}, conforme o modo escolhido.`)
       } else if (compatiblePositions.length > 1) {
-        combinedHeaders.set(normalized, { key: normalized, label: line, positions: compatiblePositions })
-        const choice = headerChoices[normalized]
+        combinedHeaders.set(headerKey, { key: headerKey, label: line, positions: compatiblePositions })
+        const choice = headerChoices[headerKey]
         if (choice && compatiblePositions.includes(choice)) currentPosition = choice
-        else ambiguousHeaders.set(normalized, { key: normalized, label: line, positions: compatiblePositions })
+        else ambiguousHeaders.set(headerKey, { key: headerKey, label: line, positions: compatiblePositions })
       } else {
         skippedSections.add(line)
       }
