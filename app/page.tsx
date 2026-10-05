@@ -385,7 +385,7 @@ function shuffleTeamsWithBlockers(players: Player[], numTeams: number, mode: Gam
   for (let i = 0; i < numTeams; i++) {
     teams.push({
       id: i,
-      name: teamNames[i],
+      name: teamNames[i] ?? `Time ${i + 1}`,
       color: TEAM_COLORS[i % TEAM_COLORS.length],
       players: [],
     })
@@ -469,7 +469,8 @@ interface BeforeInstallPromptEvent extends Event {
 export default function Home() {
   const [step, setStep] = useState<Step>('mode')
   const [gameMode, setGameMode] = useState<GameMode | null>(null)
-  const [numTeams, setNumTeams] = useState(2)
+  const [numTeams, setNumTeams] = useState(3)
+  const [teamCountInput, setTeamCountInput] = useState('3')
   const [players, setPlayers] = useState<Player[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [newPlayerName, setNewPlayerName] = useState('')
@@ -723,7 +724,8 @@ export default function Home() {
   const resetAll = useCallback(() => {
     setStep('mode')
     setGameMode(null)
-    setNumTeams(2)
+    setNumTeams(3)
+    setTeamCountInput('3')
     setPlayers([])
     setTeams([])
     setNewPlayerName('')
@@ -859,6 +861,12 @@ export default function Home() {
     </div>
   )
 
+  const selectTeamCount = (count: number) => {
+    setNumTeams(count)
+    setTeamCountInput(String(count))
+  }
+  const validTeamCount = Number.isSafeInteger(Number(teamCountInput)) && Number(teamCountInput) >= 2
+
   const renderTeamSelection = () => (
     <div className="animate-fade-in">
       <div className="text-center mb-8 sm:mb-10">
@@ -868,30 +876,50 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="flex justify-center gap-3 sm:gap-4 mb-8">
-        {[2, 3, 4].map((num) => (
+      <div className="mx-auto mb-4 grid max-w-md grid-cols-2 gap-3 sm:gap-4">
+        {[3, 4].map((num) => (
           <button
             key={num}
-            onClick={() => setNumTeams(num)}
+            type="button"
+            aria-pressed={validTeamCount && numTeams === num}
+            onClick={() => selectTeamCount(num)}
             className={`
-              w-[4.5rem] h-[4.5rem] sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-3xl font-display font-bold
+              rounded-2xl flex flex-col items-center justify-center gap-1 border px-4 py-5 font-display font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-court-accent
               transition-all duration-300 ${
-                numTeams === num
-                  ? 'bg-court-accent text-[#101212] scale-105 shadow-lg shadow-court-accent/20'
-                  : 'glass-card hover:bg-court-light/40'
+                validTeamCount && numTeams === num
+                  ? 'border-court-accent bg-court-accent text-[#101212] shadow-lg shadow-court-accent/20'
+                  : 'glass-card border-white/10 hover:border-court-accent/30'
               }
             `}
           >
-            {num}
+            <span className="font-sport text-5xl font-black">{num}</span>
+            <span className="text-xs font-black uppercase tracking-widest">times</span>
+            <span className={`mt-2 text-[11px] font-medium ${validTeamCount && numTeams === num ? 'text-black/60' : 'text-gray-500'}`}>{num * (gameMode === 'quarteto' ? 4 : 6)} jogadores</span>
           </button>
         ))}
+      </div>
+
+      <div className="court-panel mx-auto mb-4 max-w-md rounded-2xl p-4 sm:p-5">
+        <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-gray-500">Outras quantidades</p>
+        <div className="grid grid-cols-4 gap-2">
+          {[2, 5, 6, 8].map((num) => <button key={num} type="button" aria-pressed={validTeamCount && numTeams === num} onClick={() => selectTeamCount(num)} className={`min-h-12 rounded-lg border px-2 py-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-accent ${validTeamCount && numTeams === num ? 'border-court-accent/40 bg-court-accent/10 text-court-accent' : 'border-white/[0.07] bg-white/[0.025] text-gray-400 hover:border-court-accent/25 hover:text-white'}`}>{num} times</button>)}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
+          <div><label htmlFor="custom-team-count" className="block text-sm font-bold text-gray-200">Quantidade personalizada</label><p id="team-count-hint" className="mt-1 text-[11px] text-gray-500">Escolha a partir de 2 times.</p></div>
+          <div className="flex items-center rounded-lg border border-white/10 bg-black/20 p-1">
+            <button type="button" aria-label="Diminuir quantidade de times" disabled={numTeams <= 2} onClick={() => selectTeamCount(Math.max(2, numTeams - 1))} className="h-10 w-10 rounded-md text-lg font-bold text-gray-400 hover:bg-white/5 hover:text-court-accent disabled:cursor-not-allowed disabled:opacity-30">−</button>
+            <input id="custom-team-count" type="number" min={2} step={1} inputMode="numeric" value={teamCountInput} aria-invalid={!validTeamCount} aria-describedby="team-count-hint" onChange={(event) => { const value = event.target.value; setTeamCountInput(value); const count = Number(value); if (Number.isSafeInteger(count) && count >= 2) setNumTeams(count) }} className="h-10 w-16 min-w-0 rounded-md bg-transparent text-center font-sport text-2xl font-black text-white outline-none focus:bg-court-accent/5 focus:ring-1 focus:ring-court-accent/40" />
+            <button type="button" aria-label="Aumentar quantidade de times" onClick={() => selectTeamCount(numTeams + 1)} className="h-10 w-10 rounded-md text-lg font-bold text-gray-400 hover:bg-white/5 hover:text-court-accent">+</button>
+          </div>
+        </div>
+        {!validTeamCount && <p role="alert" className="mt-3 text-xs text-red-300">Informe um número inteiro de pelo menos 2 times.</p>}
       </div>
 
       <div className="glass-card rounded-2xl p-4 sm:p-5 max-w-md mx-auto mb-8">
         <div className="flex items-center justify-between text-sm gap-3">
           <span className="text-gray-400">Total de jogadores necessários</span>
           <span className="font-bold text-court-accent text-lg tabular-nums">
-            {gameMode === 'quarteto' ? numTeams * 4 : numTeams * 6}
+            {validTeamCount ? (gameMode === 'quarteto' ? numTeams * 4 : numTeams * 6) : '—'}
           </span>
         </div>
       </div>
@@ -902,7 +930,8 @@ export default function Home() {
         </button>
         <button
           onClick={() => setStep('players')}
-          className="lime-button px-7 sm:px-8 py-3 rounded-lg font-black uppercase touch-target"
+          disabled={!validTeamCount}
+          className="lime-button px-7 sm:px-8 py-3 rounded-lg font-black uppercase touch-target disabled:cursor-not-allowed disabled:opacity-40"
         >
           Próximo
         </button>
